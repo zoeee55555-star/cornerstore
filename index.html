@@ -1271,31 +1271,8 @@ function onSrch(){
   var q=raw.trim().toLowerCase();
   renderGrid();
 
-  // 前綴建議 dropdown
-  if(!q){hideSuggest();return;}
-  var results=S.products.filter(function(p){
-    var num=(p.num||'').toLowerCase();
-    var name=(p.name||'').toLowerCase();
-    // 純數字輸入：比對補零後的數字（11 → 011/0011），或前綴
-    if(/^\d+$/.test(q)&&/^\d+$/.test(num)){
-      if(parseInt(num,10)===parseInt(q,10))return true;
-      if(num.startsWith(q))return true;
-      return false;
-    }
-    return num.startsWith(q)||name.indexOf(q)>=0;
-  }).slice(0,8);
-
-  if(!results.length){hideSuggest();return;}
-  var sug=document.getElementById('suggest');
-  sug.innerHTML=results.map(function(p){
-    return '<div class="sug-item" ontouchstart="pickSug(\''+p.id+'\')" onclick="pickSug(\''+p.id+'\')">'
-      +'<span class="sug-num">'+(p.num||'—')+'</span>'
-      +'<span class="sug-name">'+p.name+'</span>'
-      +'<span class="sug-price">$'+p.price+'</span>'
-      +'</div>';
-  }).join('');
-  sug.style.display='block';
-  clearTimeout(_sugHide);
+  // 不顯示建議下拉選單，直接以下方商品區塊篩選結果為準
+  hideSuggest();
 }
 function pickSug(id){
   hideSuggest();
