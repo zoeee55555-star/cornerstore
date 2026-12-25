@@ -536,7 +536,7 @@ select.fi option{background:var(--paper);}
 
 <script>
 // ════════════════════════════════════════════
-//  大街選物 CORNER STORE v14
+//  大街選物 CORNER STORE v14.1
 //  新增：手機與電腦自動同步（Google 試算表）
 //  注意：儲存鍵 cs_v3 不可更改，否則讀不到舊資料
 // ════════════════════════════════════════════
@@ -1375,7 +1375,8 @@ function applyOps(st,o){
 
 // ── 雲端同步 ─────────────────────────────
 var SY=null,CONF=null,_syBusy=false,_syT=null,_syFail='';
-try{CONF=JSON.parse(localStorage.getItem('cs_sync_conf')||'null');}catch(e){}
+function loadConf(){try{CONF=JSON.parse(localStorage.getItem('cs_sync_conf')||'null');}catch(e){CONF=null;}}
+loadConf();
 function normP(p){return{id:String(p.id),num:String(p.num||''),name:String(p.name||''),price:Number(p.price)||0,cost:Number(p.cost)||0,cat:String(p.cat||''),display_stock:Number(p.display_stock)||0,warehouse_stock:Number(p.warehouse_stock)||0,minStock:p.minStock===undefined?2:Number(p.minStock)||0,forceReplenish:!!p.forceReplenish};}
 function ids(a){return a.map(function(x){return x.id;});}
 function ensureIds(){['products','sales','restocks','holds'].forEach(function(k){var seen={};S[k].forEach(function(x){if(!x.id||seen[x.id])x.id=gid();x.id=String(x.id);seen[x.id]=1;});});}
@@ -1487,7 +1488,7 @@ function syLeave(){
 setInterval(function(){if(!document.hidden)syncNow();},20000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)syncNow();});
 window.addEventListener('online',function(){syncNow();});
-window.addEventListener('storage',function(e){if(e.key==='cs_v3'&&e.newValue&&!_syBusy){load();refreshAll();sySt();}});
+window.addEventListener('storage',function(e){if((e.key==='cs_v3'||e.key==='cs_sync_conf')&&!_syBusy){loadConf();load();refreshAll();sySt();}});
 
 // ── PWA
 if('serviceWorker' in navigator){
