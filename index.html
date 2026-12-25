@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="角落結帳">
+<meta name="apple-mobile-web-app-title" content="大街選物">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#4B3621">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>大街角落 Corner Store</title>
+<title>大街選物 CORNER STORE</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&family=DM+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -101,6 +101,7 @@ button{touch-action:manipulation;-webkit-touch-callout:none;cursor:pointer;}
 .bco{flex:1;background:linear-gradient(135deg,var(--org),var(--org2));border:none;border-radius:24px;color:#fff;font-family:'Nunito','Noto Sans TC',sans-serif;font-size:15px;font-weight:800;padding:13px;box-shadow:0 4px 16px rgba(212,132,90,.4);touch-action:manipulation;}
 .bco:active{opacity:.9;transform:scale(.98);}
 #fabs{position:fixed;bottom:92px;right:14px;z-index:90;display:flex;flex-direction:column;gap:10px;align-items:flex-end;}
+#cobar.vis~#fabs{bottom:182px;}
 .fab{background:linear-gradient(135deg,var(--br),var(--br2));border:none;border-radius:50%;box-shadow:var(--sh3);color:#fff;font-size:22px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-touch-callout:none;transition:transform .15s;}
 .fab:active{transform:scale(.91);}
 .fab.grn{background:linear-gradient(135deg,var(--grn),var(--grn2));}
@@ -217,8 +218,9 @@ select.fi option{background:var(--paper);}
 
 <div id="hero">
   <div class="brand-tag">Kenting · 墾丁大街</div>
-  <div class="brand-main">大街角落<span class="brand-en">Corner Store</span></div>
+  <div class="brand-main">大街選物<span class="brand-en">CORNER STORE</span></div>
   <div class="brand-loc">進銷存管理系統</div>
+  <div class="brand-loc" id="systat" onclick="syncNow(true)" style="display:none;color:rgba(255,255,255,.85);letter-spacing:1px;cursor:pointer;"></div>
 </div>
 
 <div id="sbar">
@@ -241,8 +243,9 @@ select.fi option{background:var(--paper);}
     <div class="cotot" id="ctot">$0</div>
   </div>
   <div class="cochrow">
-    <button class="chbtn on" id="ch0" onclick="setCh('local')">🏪 現場銷售</button>
-    <button class="chbtn" id="ch1" onclick="setCh('shopee')">🛍 蝦皮訂單</button>
+    <button class="chbtn on" id="ch0" onclick="setCh('local')">🏪 現場</button>
+    <button class="chbtn" id="ch2" onclick="setCh('myship')">📦 賣貨便</button>
+    <button class="chbtn" id="ch1" onclick="setCh('shopee')">🛍 蝦皮</button>
   </div>
   <div class="cobtns">
     <button class="bclr" onclick="clrCart()">清空</button>
@@ -369,7 +372,7 @@ select.fi option{background:var(--paper);}
    <div class="dcard"><div class="dlbl">今日業績</div><div class="dval org" id="d-rev">$0</div></div>
    <div class="dcard"><div class="dlbl">預估利潤</div><div class="dval grn" id="d-pft">$0</div></div>
    <div class="dcard"><div class="dlbl">今日銷量</div><div class="dval" id="d-qty">0 件</div></div>
-   <div class="dcard"><div class="dlbl">蝦皮訂單</div><div class="dval blu" id="d-sh">0 件</div></div>
+   <div class="dcard"><div class="dlbl">網路訂單</div><div class="dval blu" id="d-sh">0 件</div></div>
   </div>
   <div style="font-size:11px;font-weight:800;color:var(--br4);letter-spacing:1px;margin-bottom:7px;">🚨 補貨提醒</div>
   <div id="d-rs" style="margin-bottom:14px;"></div>
@@ -417,6 +420,19 @@ select.fi option{background:var(--paper);}
    </div>
   </div>
   <div id="p-sync" style="display:none;">
+   <div class="sync-section">
+    <div class="sync-title">☁️ 自動同步（手機、電腦共用）</div>
+    <div id="sy-join">
+     <label class="lbl">同步網址</label><input class="fi" id="sy-url" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+     <label class="lbl">同步密碼（自己設定，至少 6 個字）</label><input class="fi" id="sy-pw" type="password" autocomplete="off">
+     <button class="bpri" onclick="syJoin()">連線同步</button>
+    </div>
+    <div id="sy-on" style="display:none;">
+     <p style="font-size:13px;color:var(--grn2);font-weight:700;margin-bottom:10px;">這台裝置已開啟自動同步</p>
+     <button class="bpri" onclick="syncNow(true)">立即同步</button>
+     <button class="bsec" onclick="syLeave()">中斷這台的同步</button>
+    </div>
+   </div>
    <div class="sync-section">
     <div class="sync-title">📱 → 💻 從此裝置匯出（完整資料）</div>
     <p style="font-size:12px;color:var(--br4);margin-bottom:10px;">含商品、銷售、進貨、分類、優惠設定全部資料</p>
@@ -520,8 +536,9 @@ select.fi option{background:var(--paper);}
 
 <script>
 // ════════════════════════════════════════════
-//  大街角落 Corner Store v12
-//  新增：搜尋前綴建議、掛單功能、分類按鈕修正
+//  大街選物 CORNER STORE v14
+//  新增：手機與電腦自動同步（Google 試算表）
+//  注意：儲存鍵 cs_v3 不可更改，否則讀不到舊資料
 // ════════════════════════════════════════════
 
 var DCATS=['全部','吊飾','服飾','配件','食品','伴手禮','其他'];
@@ -534,14 +551,22 @@ var S={
 };
 
 // ── LocalStorage ────────────────────────────
-function load(){
+// 資料讀不出來時先另存一份，不直接刪除
+function keepBroken(raw){
   try{
-    var raw=localStorage.getItem('cs_v3');
+    if(raw){localStorage.removeItem('cs_v3');localStorage.setItem('cs_v3_broken',raw);}
+  }catch(e){try{localStorage.setItem('cs_v3',raw);}catch(_){}}
+  setTimeout(function(){alert('資料讀取異常，原始資料已另存。請先不要刪除 App 或清除瀏覽器資料。');},300);
+}
+function load(){
+  var raw=null;
+  try{
+    raw=localStorage.getItem('cs_v3');
     if(!raw||raw.trim()===''||raw.trim()==='null')return;
     var trimmed=raw.trim();
     if(!trimmed.endsWith('}')){
-      console.warn('資料損壞，已清除');
-      localStorage.removeItem('cs_v3');
+      console.warn('資料損壞，已另存');
+      keepBroken(raw);
       return;
     }
     var d=JSON.parse(trimmed);
@@ -552,6 +577,7 @@ function load(){
     S.categories=Array.isArray(d.categories)?d.categories:[].concat(DCATS);
     S.discountRules=Array.isArray(d.discountRules)?d.discountRules:S.discountRules;
     S.holds=Array.isArray(d.holds)?d.holds:[];
+    SY=(CONF&&d._sync&&d._sync.base)?d._sync:null;
     S.products.forEach(function(p){
       if(p.minStock===undefined)p.minStock=2;
       if(p.forceReplenish===undefined)p.forceReplenish=false;
@@ -559,21 +585,27 @@ function load(){
       p.cat=p.cat.trim();
     });
   }catch(e){
-    console.warn('資料載入失敗，已清除：',e.message);
-    localStorage.removeItem('cs_v3');
+    console.warn('資料載入失敗，已另存：',e.message);
+    keepBroken(raw);
   }
 }
-function save(){
+function save(quiet){
   try{
     localStorage.setItem('cs_v3',JSON.stringify({
       products:S.products,sales:S.sales,restocks:S.restocks,
       categories:S.categories,discountRules:S.discountRules,
-      holds:S.holds
+      holds:S.holds,_sync:SY||undefined
     }));
-  }catch(e){}
+    if(!quiet)sySoon();
+    return true;
+  }catch(e){setTimeout(function(){toast('⚠️ 儲存失敗！請立刻匯出備份','err');},2500);return false;}
 }
 
 // ── 工具 ─────────────────────────────────
+function chName(c){return c==='local'?'現場':c==='myship'?'賣貨便':'蝦皮';}
+function updChBtns(){
+  [['ch0','local'],['ch1','shopee'],['ch2','myship']].forEach(function(x){document.getElementById(x[0]).classList.toggle('on',S.channel===x[1]);});
+}
 var gid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);};
 var z2=function(n){return String(n).padStart(2,'0');};
 function nowStr(){var n=new Date();return n.getFullYear()+'-'+z2(n.getMonth()+1)+'-'+z2(n.getDate())+' '+z2(n.getHours())+':'+z2(n.getMinutes());}
@@ -659,7 +691,7 @@ function restoreHold(hid){
   var curQty=cartQty();
   if(curQty>0){
     // 目前有購物車內容，詢問是否暫存
-    confirm2('取回掛單','目前購物車有 '+curQty+' 件，要先掛單保留再取回嗎？','取消則直接捨棄目前購物車','先掛單再取回',function(){
+    confirm2('取回掛單','目前購物車有 '+curQty+' 件，要先掛單保留再取回嗎？','按取消則維持目前購物車，不取回','先掛單再取回',function(){
       var name2='掛單 '+(S.holds.length+1);
       var cartCopy2={};
       Object.keys(S.cart).forEach(function(k){cartCopy2[k]=S.cart[k];});
@@ -678,8 +710,7 @@ function doRestoreHold(hid){
   S.channel=h.channel;
   S.holds=S.holds.filter(function(x){return x.id!==hid;});
   save();closeM('holdlist');updCoBar();renderGrid();renderHoldBar();
-  document.getElementById('ch0').classList.toggle('on',S.channel==='local');
-  document.getElementById('ch1').classList.toggle('on',S.channel==='shopee');
+  updChBtns();
   toast('已取回：'+h.name,'ok');
 }
 function deleteHold(hid){
@@ -705,7 +736,7 @@ function renderHoldList(){
     return '<div class="hold-row">'
       +'<div class="hold-info">'
       +'<div class="hold-name">⏸ '+h.name+'</div>'
-      +'<div class="hold-meta">'+h.qty+' 件・$'+h.total+'・'+h.time.slice(11)+'・'+(h.channel==='local'?'現場':'蝦皮')+'</div>'
+      +'<div class="hold-meta">'+h.qty+' 件・$'+h.total+'・'+h.time.slice(11)+'・'+chName(h.channel)+'</div>'
       +'</div>'
       +'<button class="btn-restore" onclick="restoreHold(\''+h.id+'\')">取回</button>'
       +'<button class="btn-holdel" onclick="deleteHold(\''+h.id+'\')">✕</button>'
@@ -900,8 +931,7 @@ function removeFromCart(id){
 function clrCart(){S.cart={};updCoBar();renderGrid();}
 function setCh(ch){
   S.channel=ch;
-  document.getElementById('ch0').classList.toggle('on',ch==='local');
-  document.getElementById('ch1').classList.toggle('on',ch==='shopee');
+  updChBtns();
   updCoBar();
 }
 function cartTotal(){
@@ -911,6 +941,7 @@ function cartTotal(){
 }
 function cartQty(){return Object.values(S.cart).reduce(function(a,b){return a+b;},0);}
 function calcDisc(){
+  if(S.channel==='myship')return{disc:0,details:[]}; // 賣貨便為單件定價
   var catMap={};
   Object.keys(S.cart).forEach(function(id){
     var p=S.products.filter(function(x){return x.id===id;})[0];
@@ -945,7 +976,7 @@ function updCoBar(){
 
 // ── 結帳 ─────────────────────────────────
 function openCheckoutModal(){
-  document.getElementById('co-chinfo').textContent=(S.channel==='local')?'🏪 現場銷售 — 扣除架上庫存':'🛍 蝦皮訂單 — 扣除倉庫庫存';
+  document.getElementById('co-chinfo').textContent=(S.channel==='local')?'🏪 現場銷售 — 扣除架上庫存':(S.channel==='myship'?'📦 賣貨便訂單 — 扣除倉庫庫存，不套用多件優惠':'🛍 蝦皮訂單 — 扣除倉庫庫存');
   var rows=[];
   Object.keys(S.cart).forEach(function(id){
     if(!S.cart[id])return;
@@ -981,6 +1012,7 @@ function doCheckout(){
 }
 
 // ── 商品管理 ─────────────────────────────
+var _mg={ds:0,ws:0};
 function openMgr(id){
   var p=S.products.filter(function(x){return x.id===id;})[0];if(!p)return;
   document.getElementById('m-id').value=id;
@@ -999,6 +1031,7 @@ function openMgr(id){
   document.getElementById('me-co').value=p.cost||0;
   document.getElementById('me-ds').value=ds;
   document.getElementById('me-ws').value=ws;
+  _mg={ds:ds,ws:ws};
   document.getElementById('me-c').value=p.cat||'其他';
   document.getElementById('me-ms').value=(p.minStock!==undefined)?p.minStock:2;
   document.getElementById('me-fr').checked=!!p.forceReplenish;
@@ -1027,7 +1060,7 @@ function doRestock(){
   S.restocks.push({id:gid(),prodId:p.id,num:p.num||'',name:p.name,qty:nq,cost:nc,avgCost:p.cost,date:todayStr(),datetime:nowStr()});
   save();
   document.getElementById('m-ws').textContent=p.warehouse_stock;
-  document.getElementById('me-ws').value=p.warehouse_stock;
+  document.getElementById('me-ws').value=p.warehouse_stock;_mg.ws=p.warehouse_stock;
   document.getElementById('me-co').value=p.cost;
   document.getElementById('r-q').value='';
   document.getElementById('r-prev').textContent='$'+p.cost+'（新平均）';
@@ -1041,8 +1074,8 @@ function saveMgr(){
   p.num=nn;p.name=document.getElementById('me-nm').value.trim()||p.name;
   p.price=parseFloat(document.getElementById('me-p').value)||p.price;
   p.cost=parseFloat(document.getElementById('me-co').value)||p.cost;
-  p.display_stock=parseInt(document.getElementById('me-ds').value)||0;
-  p.warehouse_stock=parseInt(document.getElementById('me-ws').value)||0;
+  p.display_stock=Math.max(0,(p.display_stock||0)+(parseInt(document.getElementById('me-ds').value)||0)-_mg.ds);
+  p.warehouse_stock=Math.max(0,(p.warehouse_stock||0)+(parseInt(document.getElementById('me-ws').value)||0)-_mg.ws);
   p.cat=document.getElementById('me-c').value;
   var ms=parseInt(document.getElementById('me-ms').value);
   p.minStock=isNaN(ms)?2:ms;
@@ -1107,7 +1140,7 @@ function openDash(){
   document.getElementById('d-rev').textContent='$'+ts.reduce(function(a,s){return a+s.revenue;},0).toLocaleString();
   document.getElementById('d-pft').textContent='$'+ts.reduce(function(a,s){return a+s.profit;},0).toLocaleString();
   document.getElementById('d-qty').textContent=ts.filter(function(s){return s.qty>0;}).reduce(function(a,s){return a+s.qty;},0)+' 件';
-  document.getElementById('d-sh').textContent=ts.filter(function(s){return s.channel==='shopee'&&s.qty>0;}).reduce(function(a,s){return a+s.qty;},0)+' 件';
+  document.getElementById('d-sh').textContent=ts.filter(function(s){return s.channel!=='local'&&s.qty>0;}).reduce(function(a,s){return a+s.qty;},0)+' 件';
   var low=getReplenishList();
   document.getElementById('d-rs').innerHTML=low.length
     ?low.map(function(p){
@@ -1125,7 +1158,7 @@ function openDash(){
   document.getElementById('d-log').innerHTML=logs.length
     ?logs.map(function(e){
       if(e.type==='rs')return '<div class="logrow"><span class="ltime">'+e.datetime.slice(11)+'</span><span class="lname">'+(e.num?'['+e.num+'] ':'')+e.name+'</span><span class="lch rs">進貨</span><span class="lqty">+'+e.qty+'</span><span class="lamt neg">$'+e.cost+'</span></div>';
-      return '<div class="logrow"><span class="ltime">'+e.datetime.slice(11)+'</span><span class="lname">'+e.name+'</span><span class="lch '+(e.channel==='local'?'lo':'sh')+'">'+(e.channel==='local'?'現場':'蝦皮')+'</span><span class="lqty">'+(e.qty>0?'×'+e.qty:'')+'</span><span class="lamt'+(e.revenue<0?' neg':'')+'">'+( e.revenue<0?'-':'')+'$'+Math.abs(e.revenue)+'</span></div>';
+      return '<div class="logrow"><span class="ltime">'+e.datetime.slice(11)+'</span><span class="lname">'+e.name+'</span><span class="lch '+(e.channel==='local'?'lo':'sh')+'">'+chName(e.channel)+'</span><span class="lqty">'+(e.qty>0?'×'+e.qty:'')+'</span><span class="lamt'+(e.revenue<0?' neg':'')+'">'+( e.revenue<0?'-':'')+'$'+Math.abs(e.revenue)+'</span></div>';
     }).join('')
     :'<div style="color:var(--br4);font-size:13px;padding:6px 0;">尚無今日記錄</div>';
 }
@@ -1218,7 +1251,7 @@ function expCSV(type){
   var headers,rows,fname;
   if(type==='sales'){
     headers=['編號','名稱','分類','通路','數量','售價','銷售金額','利潤','銷售日期','時間'];
-    rows=S.sales.filter(function(s){return s.date>=from&&s.date<=to&&s.qty>0;}).map(function(s){return[s.num||'',s.name,s.cat||'',s.channel==='local'?'現場':'蝦皮',s.qty,s.price,s.revenue,s.profit,s.date,s.datetime.slice(11)];});
+    rows=S.sales.filter(function(s){return s.date>=from&&s.date<=to&&s.qty>0;}).map(function(s){return[s.num||'',s.name,s.cat||'',chName(s.channel),s.qty,s.price,s.revenue,s.profit,s.date,s.datetime.slice(11)];});
     fname='cornerstore_sales_'+from+'_'+to+'.csv';
   }else{
     headers=['編號','名稱','進貨數量','此批進價','加權平均成本','進貨日期','時間'];
@@ -1312,6 +1345,150 @@ document.querySelectorAll('.ov').forEach(function(el){
   el.addEventListener('click',function(e){if(e.target===el)closeM(el.id.replace('ov-',''));});
 });
 
+// ── 同步核心（POS 與試算表共用同一套規則）──
+var PF=['num','name','price','cost','cat','minStock','forceReplenish'];
+function byId(a){var m=Object.create(null);a.forEach(function(x){m[x.id]=x;});return m;}
+function applyOps(st,o){
+  if(o.products){
+    var del=byId((o.products.del||[]).map(function(i){return{id:i};}));
+    st.products=st.products.filter(function(p){return !del[p.id];});
+    var m=byId(st.products);
+    (o.products.set||[]).forEach(function(c){
+      var p=m[c.id];if(!p)return;
+      PF.forEach(function(f){if(c[f]!==undefined)p[f]=c[f];});
+      if(c.dds)p.display_stock=Math.max(0,(p.display_stock||0)+c.dds);
+      if(c.dws)p.warehouse_stock=Math.max(0,(p.warehouse_stock||0)+c.dws);
+    });
+    (o.products.add||[]).forEach(function(p){if(!m[p.id]){m[p.id]=p;st.products.push(p);}});
+  }
+  ['sales','restocks','holds'].forEach(function(k){
+    if(!o[k])return;
+    var d=byId((o[k].del||[]).map(function(i){return{id:i};}));
+    st[k]=st[k].filter(function(x){return !d[x.id];});
+    var h=byId(st[k]);
+    (o[k].add||[]).forEach(function(x){if(!h[x.id]){h[x.id]=x;st[k].push(x);}});
+  });
+  if(o.categories)st.categories=o.categories;
+  if(o.discountRules)st.discountRules=o.discountRules;
+  return st;
+}
+
+// ── 雲端同步 ─────────────────────────────
+var SY=null,CONF=null,_syBusy=false,_syT=null,_syFail='';
+try{CONF=JSON.parse(localStorage.getItem('cs_sync_conf')||'null');}catch(e){}
+function normP(p){return{id:String(p.id),num:String(p.num||''),name:String(p.name||''),price:Number(p.price)||0,cost:Number(p.cost)||0,cat:String(p.cat||''),display_stock:Number(p.display_stock)||0,warehouse_stock:Number(p.warehouse_stock)||0,minStock:p.minStock===undefined?2:Number(p.minStock)||0,forceReplenish:!!p.forceReplenish};}
+function ids(a){return a.map(function(x){return x.id;});}
+function ensureIds(){['products','sales','restocks','holds'].forEach(function(k){var seen={};S[k].forEach(function(x){if(!x.id||seen[x.id])x.id=gid();x.id=String(x.id);seen[x.id]=1;});});}
+function snap(st){return{products:st.products.map(normP),sales:ids(st.sales),restocks:ids(st.restocks),holds:ids(st.holds),categories:JSON.stringify(st.categories),discountRules:JSON.stringify(st.discountRules)};}
+var EMPTY={products:[],sales:[],restocks:[],holds:[],categories:'',discountRules:''};
+function diffOps(b){
+  var o={},n=0,bm=byId(b.products),cm=byId(S.products),P={add:[],del:[],set:[]};
+  S.products.forEach(function(x){
+    var p=normP(x),q=bm[p.id];
+    if(!q){P.add.push(p);return;}
+    var c={id:p.id},ch=false;
+    PF.forEach(function(f){if(p[f]!==q[f]){c[f]=p[f];ch=true;}});
+    if(p.display_stock!==q.display_stock){c.dds=p.display_stock-q.display_stock;ch=true;}
+    if(p.warehouse_stock!==q.warehouse_stock){c.dws=p.warehouse_stock-q.warehouse_stock;ch=true;}
+    if(ch)P.set.push(c);
+  });
+  b.products.forEach(function(q){if(!cm[q.id])P.del.push(q.id);});
+  if(P.add.length+P.del.length+P.set.length){o.products=P;n++;}
+  ['sales','restocks','holds'].forEach(function(k){
+    var old={},now={};b[k].forEach(function(i){old[i]=1;});S[k].forEach(function(x){now[x.id]=1;});
+    var a=S[k].filter(function(x){return !old[x.id];}),d=b[k].filter(function(i){return !now[i];});
+    if(a.length+d.length){o[k]={add:a,del:d};n++;}
+  });
+  ['categories','discountRules'].forEach(function(k){if(JSON.stringify(S[k])!==b[k]){o[k]=S[k];n++;}});
+  return n?JSON.parse(JSON.stringify(o)):null;
+}
+function sySt(){
+  var el=document.getElementById('systat');if(!el)return;
+  var t=!CONF?'':!SY?'⚠️ 需要重新連線同步':_syFail?_syFail:_syBusy?'☁️ 同步中…':(SY.pending||diffOps(SY.base))?'⏳ 有資料待上傳':'☁️ 已同步 '+(SY.at||'');
+  el.textContent=t;el.style.display=t?'block':'none';
+  var on=!!(CONF&&SY);
+  document.getElementById('sy-join').style.display=on?'none':'block';
+  document.getElementById('sy-on').style.display=on?'block':'none';
+}
+function syCall(body,conf){
+  conf=conf||CONF;body.pw=conf.pw;
+  var ac=new AbortController(),t=setTimeout(function(){ac.abort();},45000);
+  return fetch(conf.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac.signal})
+    .then(function(r){return r.json();}).finally(function(){clearTimeout(t);});
+}
+function syErr(e){return({pw:'同步密碼不對',locked:'密碼錯太多次，請 10 分鐘後再試',short:'同步密碼至少要 6 個字',empty:'雲端還沒有資料，請重新連線',exists:'雲端已經有資料，請再按一次連線',server:'雲端忙碌，稍後會再試'})[e]||'同步失敗';}
+function syTake(st,rev){ // 以雲端為準，再補上等待期間在這台做的變更
+  var later=SY.pending?diffOps(SY.pending.snap):diffOps(SY.base);
+  var base=snap(st);
+  var m=applyOps(st,later||{});
+  S.products=m.products;S.sales=m.sales;S.restocks=m.restocks;S.holds=m.holds;
+  S.categories=m.categories;S.discountRules=m.discountRules;
+  SY={base:base,rev:rev,pending:null,at:nowStr().slice(11)};
+  var have=byId(S.products);Object.keys(S.cart).forEach(function(i){if(!have[i])delete S.cart[i];});
+  if(allCats().indexOf(S.activeCat)<0)S.activeCat='全部';
+  save(true);refreshAll();
+}
+function refreshAll(){
+  renderCatBar();renderGrid();updDiscBanner();updCoBar();renderHoldBar();
+  if(!document.getElementById('ov-dash').classList.contains('hidden'))openDash();
+  if(!document.getElementById('ov-checkout').classList.contains('hidden'))openCheckoutModal();
+}
+function syncNow(manual){
+  if(!CONF||!SY||_syBusy)return;
+  clearTimeout(_syT);
+  if(!SY.pending){
+    var o=diffOps(SY.base);
+    if(o){SY.pending={id:gid()+gid(),ops:o,snap:snap(S)};if(!save(true)){SY.pending=null;return;}}
+  }
+  var body={action:'sync',rev:SY.rev};
+  if(SY.pending){body.batch=SY.pending.id;body.ops=SY.pending.ops;}
+  _syBusy=true;sySt();
+  syCall(body).then(function(r){
+    if(!CONF||!SY)return;
+    if(!r.ok){_syFail='⚠️ '+syErr(r.error);if(manual)toast(syErr(r.error),'err');return;}
+    _syFail='';
+    if(r.state)syTake(r.state,r.rev);else SY.at=nowStr().slice(11);
+    if(manual)toast('同步完成 ✓','ok');
+  }).catch(function(){_syFail='📴 離線中，連線後會自動補傳';if(manual)toast('目前連不上雲端','err');})
+  .finally(function(){_syBusy=false;sySt();if(CONF&&SY&&!_syFail&&diffOps(SY.base))sySoon();});
+}
+function sySoon(){if(!CONF||!SY)return;clearTimeout(_syT);_syT=setTimeout(syncNow,1200);sySt();}
+function syJoin(){
+  var c={url:document.getElementById('sy-url').value.trim(),pw:document.getElementById('sy-pw').value};
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(c.url)){toast('同步網址格式不對','err');return;}
+  if(c.pw.length<6){toast('同步密碼至少要 6 個字','err');return;}
+  toast('連線中…','info');ensureIds();
+  syCall({action:'hello'},c).then(function(r){
+    if(!r.ok){toast(syErr(r.error),'err');return;}
+    if(r.empty)confirm2('☁️ 第一次同步','雲端還是空的，要用這台裝置的 '+S.products.length+' 樣商品、'+S.sales.length+' 筆銷售當主檔嗎？','請確認這台是資料最新的裝置','用這台當主檔',function(){syStart(c,true);});
+    else confirm2('☁️ 連上雲端','雲端有 '+r.products+' 樣商品、'+r.sales+' 筆銷售，這台會改用雲端的資料','這台原本的資料會先另存一份','改用雲端資料',function(){syStart(c,false);});
+  }).catch(function(){toast('連不上，請檢查網址和網路','err');});
+}
+function syStart(c,first){
+  if(_syBusy)return;
+  var sent=snap(S),body=first?{action:'init',ops:diffOps(EMPTY)||{categories:S.categories}}:{action:'sync',rev:0};
+  _syBusy=true;toast('同步中，請稍等…','info');
+  syCall(body,c).then(function(r){
+    if(!r.ok||!r.state){toast(syErr(r.error),'err');return;}
+    if(!first){try{localStorage.setItem('cs_v3_before_sync',JSON.stringify({products:S.products,sales:S.sales,restocks:S.restocks,categories:S.categories,discountRules:S.discountRules,holds:S.holds}));}catch(e){toast('空間不足，無法另存舊資料，已取消','err');return;}}
+    localStorage.setItem('cs_sync_conf',JSON.stringify(c));CONF=c;_syFail='';
+    SY={base:first?sent:snap(S),rev:0,pending:null};
+    syTake(r.state,r.rev);
+    document.getElementById('sy-pw').value='';
+    toast('同步已開啟 ✓','ok');
+  }).catch(function(){toast('連線中斷，請再試一次','err');})
+  .finally(function(){_syBusy=false;sySt();});
+}
+function syLeave(){
+  confirm2('中斷同步','這台裝置不再自動同步，資料會留在這台','雲端和其他裝置不受影響','中斷同步',function(){
+    localStorage.removeItem('cs_sync_conf');CONF=null;SY=null;_syFail='';save(true);sySt();toast('已中斷同步');
+  });
+}
+setInterval(function(){if(!document.hidden)syncNow();},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)syncNow();});
+window.addEventListener('online',function(){syncNow();});
+window.addEventListener('storage',function(e){if(e.key==='cs_v3'&&e.newValue&&!_syBusy){load();refreshAll();sySt();}});
+
 // ── PWA
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
@@ -1320,7 +1497,7 @@ if('serviceWorker' in navigator){
 }
 
 // ── 啟動 ─────────────────────────────────
-load();renderCatBar();renderGrid();updDiscBanner();updCoBar();renderHoldBar();
+load();renderCatBar();renderGrid();updDiscBanner();updCoBar();renderHoldBar();sySt();syncNow();
 </script>
 </body>
-</html>＋
+</html>
