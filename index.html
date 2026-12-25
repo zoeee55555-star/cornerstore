@@ -245,7 +245,6 @@ select.fi option{background:var(--paper);}
   <div class="cochrow">
     <button class="chbtn on" id="ch0" onclick="setCh('local')">🏪 現場</button>
     <button class="chbtn" id="ch2" onclick="setCh('myship')">📦 賣貨便</button>
-    <button class="chbtn" id="ch1" onclick="setCh('shopee')">🛍 蝦皮</button>
   </div>
   <div class="cobtns">
     <button class="bclr" onclick="clrCart()">清空</button>
@@ -372,7 +371,7 @@ select.fi option{background:var(--paper);}
    <div class="dcard"><div class="dlbl">今日業績</div><div class="dval org" id="d-rev">$0</div></div>
    <div class="dcard"><div class="dlbl">預估利潤</div><div class="dval grn" id="d-pft">$0</div></div>
    <div class="dcard"><div class="dlbl">今日銷量</div><div class="dval" id="d-qty">0 件</div></div>
-   <div class="dcard"><div class="dlbl">網路訂單</div><div class="dval blu" id="d-sh">0 件</div></div>
+   <div class="dcard"><div class="dlbl">賣貨便訂單</div><div class="dval blu" id="d-sh">0 件</div></div>
   </div>
   <div style="font-size:11px;font-weight:800;color:var(--br4);letter-spacing:1px;margin-bottom:7px;">🚨 補貨提醒</div>
   <div id="d-rs" style="margin-bottom:14px;"></div>
@@ -536,7 +535,7 @@ select.fi option{background:var(--paper);}
 
 <script>
 // ════════════════════════════════════════════
-//  大街選物 CORNER STORE v14.1
+//  大街選物 CORNER STORE v14.3
 //  新增：手機與電腦自動同步（Google 試算表）
 //  注意：儲存鍵 cs_v3 不可更改，否則讀不到舊資料
 // ════════════════════════════════════════════
@@ -602,9 +601,10 @@ function save(quiet){
 }
 
 // ── 工具 ─────────────────────────────────
+// 舊的蝦皮記錄仍照原通路顯示
 function chName(c){return c==='local'?'現場':c==='myship'?'賣貨便':'蝦皮';}
 function updChBtns(){
-  [['ch0','local'],['ch1','shopee'],['ch2','myship']].forEach(function(x){document.getElementById(x[0]).classList.toggle('on',S.channel===x[1]);});
+  [['ch0','local'],['ch2','myship']].forEach(function(x){document.getElementById(x[0]).classList.toggle('on',S.channel===x[1]);});
 }
 var gid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);};
 var z2=function(n){return String(n).padStart(2,'0');};
@@ -707,7 +707,7 @@ function doRestoreHold(hid){
   if(!h)return;
   S.cart={};
   Object.keys(h.cart).forEach(function(k){S.cart[k]=h.cart[k];});
-  S.channel=h.channel;
+  S.channel=h.channel==='local'?'local':'myship';
   S.holds=S.holds.filter(function(x){return x.id!==hid;});
   save();closeM('holdlist');updCoBar();renderGrid();renderHoldBar();
   updChBtns();
@@ -976,7 +976,7 @@ function updCoBar(){
 
 // ── 結帳 ─────────────────────────────────
 function openCheckoutModal(){
-  document.getElementById('co-chinfo').textContent=(S.channel==='local')?'🏪 現場銷售 — 扣除架上庫存':(S.channel==='myship'?'📦 賣貨便訂單 — 扣除倉庫庫存，不套用多件優惠':'🛍 蝦皮訂單 — 扣除倉庫庫存');
+  document.getElementById('co-chinfo').textContent=(S.channel==='local')?'🏪 現場銷售 — 扣除架上庫存':'📦 賣貨便訂單 — 扣除倉庫庫存，不套用多件優惠';
   var rows=[];
   Object.keys(S.cart).forEach(function(id){
     if(!S.cart[id])return;
@@ -1373,6 +1373,10 @@ function applyOps(st,o){
   return st;
 }
 
+// ── 待命名商品補上名稱（只改仍是「（待命名）」的，自己改過的不動）──
+var NEWNAMES={'184':'麥塊 | 史蒂夫(鑽石裝)','185':'麥塊 | 史蒂夫(黃金裝)','186':'麥塊 | 溺屍','187':'麥塊 | 閃電苦力怕','188':'麥塊 | 終界使者','189':'麥塊 | 鐵巨人','663':'獵人 | 西索','664':'獵人 | 小傑(長髮)','665':'獵人 | 奇犽','666':'獵人 | 酷拉皮卡'};
+function fillNames(){S.products.forEach(function(p){if(NEWNAMES[p.num]&&p.name==='（待命名）'+p.num)p.name=NEWNAMES[p.num];});}
+
 // ── 雲端同步 ─────────────────────────────
 var SY=null,CONF=null,_syBusy=false,_syT=null,_syFail='';
 function loadConf(){try{CONF=JSON.parse(localStorage.getItem('cs_sync_conf')||'null');}catch(e){CONF=null;}}
@@ -1427,7 +1431,7 @@ function syTake(st,rev){ // 以雲端為準，再補上等待期間在這台做�
   SY={base:base,rev:rev,pending:null,at:nowStr().slice(11)};
   var have=byId(S.products);Object.keys(S.cart).forEach(function(i){if(!have[i])delete S.cart[i];});
   if(allCats().indexOf(S.activeCat)<0)S.activeCat='全部';
-  save(true);refreshAll();
+  fillNames();save(true);refreshAll();
 }
 function refreshAll(){
   renderCatBar();renderGrid();updDiscBanner();updCoBar();renderHoldBar();
@@ -1498,7 +1502,7 @@ if('serviceWorker' in navigator){
 }
 
 // ── 啟動 ─────────────────────────────────
-load();renderCatBar();renderGrid();updDiscBanner();updCoBar();renderHoldBar();sySt();syncNow();
+load();fillNames();renderCatBar();renderGrid();updDiscBanner();updCoBar();renderHoldBar();sySt();syncNow();
 </script>
 </body>
 </html>
